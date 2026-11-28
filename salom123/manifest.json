@@ -1,0 +1,19 @@
+{
+  "name": "umid-delivey",
+  "short_name": "umid-delivey",
+  "description": "Umid-System CRM/ERP — Savdo, Ombor va Yetkazib Berish tizimi",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#4338ca",
+  "background_color": "#1e1b4b",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
