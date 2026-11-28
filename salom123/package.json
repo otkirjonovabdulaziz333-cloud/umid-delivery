@@ -1,9 +1,0 @@
-{
-  "name": "umid-system-erp",
-  "version": "4.0.0",
-  "description": "UMID-SYSTEM Savdo, Ombor va Yetkazib Berish CRM/ERP",
-  "main": "server.js",
-  "scripts": {
-    "start": "node server.js"
-  }
-}
