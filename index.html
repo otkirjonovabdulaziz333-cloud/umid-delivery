@@ -1,0 +1,1508 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta id="viewportMeta" name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#4338ca">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="umid-delivey">
+  <title>umid-delivey | Umid-System CRM/ERP</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','sans-serif']}}}}</script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="style.css?v=20261128_2">
+</head>
+<body class="bg-slate-100 font-sans min-h-screen">
+
+<!-- HAR DOIM TEPADA KO'RINADIGAN REJIM VA YUKLAB OLISH PANELI (LOGINSIZ HAM) -->
+<div id="globalTopUtilityBar" class="bg-slate-900 text-white px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs sticky top-0 z-50 border-b border-slate-700/80 shadow-md">
+  <div class="flex items-center gap-2">
+    <img src="icon.svg" alt="umid-delivey" class="w-5 h-5 rounded-md shadow">
+    <span class="font-extrabold tracking-tight text-indigo-200">umid-delivey</span>
+  </div>
+  <div class="flex items-center gap-1.5 flex-wrap">
+    <button id="btnModeDesktop" onclick="setDisplayMode('desktop')" class="px-2.5 py-1 rounded-lg font-bold transition flex items-center gap-1 bg-slate-800 text-slate-300 hover:bg-slate-700">
+      <span>🖥️</span><span>Desktop ekran</span>
+    </button>
+    <button id="btnModeMobile" onclick="setDisplayMode('mobile')" class="px-2.5 py-1 rounded-lg font-bold transition flex items-center gap-1 bg-slate-800 text-slate-300 hover:bg-slate-700">
+      <span>📱</span><span>Telefon ekran</span>
+    </button>
+    <button id="btnInstallPwa" onclick="installPwaApp()" class="px-2.5 py-1 rounded-lg font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center gap-1 shadow">
+      <i class="fa-solid fa-download"></i><span>Yuklab olish</span>
+    </button>
+  </div>
+</div>
+
+<!-- ============================================================
+     AUTH SAHIFASI (LOGIN + RO'YXATDAN O'TISH)
+============================================================ -->
+<div id="view-auth" class="min-h-screen flex items-center justify-center p-4"
+     style="background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%)">
+  <div class="w-full max-w-sm bg-white rounded-2xl shadow-2xl overflow-hidden">
+
+    <!-- Logo -->
+    <div class="bg-indigo-600 py-6 text-center text-white">
+      <div class="w-14 h-14 bg-white/20 rounded-2xl flex items-center justify-center mx-auto mb-2 text-2xl">
+        🚚
+      </div>
+      <h1 class="text-xl font-extrabold tracking-tight">UMID-SYSTEM</h1>
+      <p class="text-xs text-indigo-200 mt-0.5">Savdo & Yetkazib berish boshqaruvi</p>
+    </div>
+
+    <!-- Tabs -->
+    <div class="flex border-b border-slate-200">
+      <button onclick="switchAuthTab('login')" id="tab-login-btn"
+        class="auth-tab flex-1 py-3 text-sm font-bold text-indigo-600 border-b-2 border-indigo-600 transition">
+        Kirish
+      </button>
+      <button onclick="switchAuthTab('register')" id="tab-register-btn"
+        class="auth-tab flex-1 py-3 text-sm font-bold text-slate-400 border-b-2 border-transparent transition">
+        Ro'yxatdan o'tish
+      </button>
+    </div>
+
+    <!-- LOGIN FORMI -->
+    <div id="form-login" class="p-6 space-y-4">
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Telefon raqam / Login</label>
+        <input type="text" id="loginPhone" placeholder="Masalan: admin yoki 9901234567"
+          class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Parol</label>
+        <div class="relative">
+          <input type="password" id="loginPass" placeholder="••••••••"
+            class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 pr-10">
+          <button type="button" onclick="togglePass('loginPass',this)"
+            class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-sm">
+            <i class="fa-solid fa-eye"></i>
+          </button>
+        </div>
+      </div>
+      <div id="loginError" class="hidden text-xs text-red-600 bg-red-50 px-3 py-2 rounded-lg">
+        Telefon raqam yoki parol noto'g'ri!
+      </div>
+      <button onclick="doLogin()" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm transition shadow-lg shadow-indigo-600/25">
+        Kirish →
+      </button>
+    </div>
+
+    <!-- RO'YXATDAN O'TISH FORMI -->
+    <div id="form-register" class="p-6 space-y-4 hidden">
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">To'liq ismingiz</label>
+        <input type="text" id="regName" placeholder="Masalan: Sardor Aliyev"
+          class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Telefon raqam (login bo'ladi)</label>
+        <input type="text" id="regPhone" placeholder="9901234567"
+          class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Parol o'ylab toping</label>
+        <div class="relative">
+          <input type="password" id="regPass" placeholder="••••••••"
+            class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 pr-10">
+          <button type="button" onclick="togglePass('regPass',this)"
+            class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-sm">
+            <i class="fa-solid fa-eye"></i>
+          </button>
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Siz kimsiz?</label>
+        <div class="grid grid-cols-2 gap-2 mt-1">
+          <label id="roleCardClient" onclick="selectRole('klient')"
+            class="role-card cursor-pointer border-2 border-slate-200 rounded-xl p-3 text-center hover:border-indigo-400 transition">
+            <div class="text-2xl mb-1">🛒</div>
+            <div class="text-xs font-bold text-slate-700">Klient</div>
+            <div class="text-[10px] text-slate-400">Tovar sotib olaman</div>
+          </label>
+          <label id="roleCardDriver" onclick="selectRole('dastavchik')"
+            class="role-card cursor-pointer border-2 border-slate-200 rounded-xl p-3 text-center hover:border-indigo-400 transition">
+            <div class="text-2xl mb-1">🏍️</div>
+            <div class="text-xs font-bold text-slate-700">Dastavchik</div>
+            <div class="text-[10px] text-slate-400">Tovar yetkazaman</div>
+          </label>
+        </div>
+        <input type="hidden" id="regRole" value="">
+      </div>
+      <div id="regError" class="hidden text-xs text-red-600 bg-red-50 px-3 py-2 rounded-lg"></div>
+      <button onclick="doRegister()" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm transition shadow-lg shadow-indigo-600/25">
+        Ro'yxatdan o'tish →
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ============================================================
+     ASOSIY ILOVA (KIRGANDAN SO'NG)
+============================================================ -->
+<div id="view-app" class="hidden min-h-screen flex flex-col">
+
+  <!-- TOP HEADER -->
+  <header class="bg-indigo-700 text-white px-4 py-3 flex items-center justify-between shadow-lg sticky top-0 z-30">
+    <div class="flex items-center gap-3">
+      <button onclick="toggleSidebar()" class="lg:hidden text-white/80 hover:text-white text-xl p-1">
+        <i class="fa-solid fa-bars"></i>
+      </button>
+      <span class="font-black text-lg tracking-tight">🚚 UMID-SYSTEM</span>
+      <span id="headerRoleBadge" class="text-[10px] font-bold bg-white/20 px-2.5 py-0.5 rounded-full uppercase tracking-wider">Admin</span>
+    </div>
+    <div class="flex items-center gap-3">
+      <div class="text-right hidden sm:block">
+        <div id="navUserName" class="text-xs font-bold">Foydalanuvchi</div>
+        <div id="navUserPhone" class="text-[11px] text-indigo-200">+998 90 000 00 00</div>
+      </div>
+      <div id="navUserAvatar" class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center font-bold text-xs">AD</div>
+      <button onclick="doLogout()" class="text-white/70 hover:text-red-300 text-sm ml-1 p-1" title="Chiqish">
+        <i class="fa-solid fa-right-from-bracket"></i>
+      </button>
+    </div>
+  </header>
+
+  <div class="flex flex-1 overflow-hidden">
+
+    <!-- SIDEBAR -->
+    <aside id="mainSidebar"
+      class="fixed lg:static inset-y-0 left-0 z-40 w-60 bg-slate-900 text-slate-300 flex flex-col pt-16 lg:pt-0 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 shadow-2xl lg:shadow-none">
+      <nav class="flex-1 p-3 space-y-1 mt-2 overflow-y-auto" id="sidebarNav"></nav>
+      <div class="p-3 border-t border-slate-800 text-[10px] text-slate-500 flex items-center justify-between">
+        <span class="flex items-center gap-1.5"><span class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>Tizim Faol</span>
+        <span class="font-mono text-slate-400">v4.0 Pro</span>
+      </div>
+    </aside>
+    <div id="sidebarBackdrop" onclick="toggleSidebar()"
+      class="fixed inset-0 bg-black/50 z-30 hidden lg:hidden"></div>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 overflow-y-auto bg-slate-100 p-4 sm:p-6" id="mainContent">
+
+      <!-- ============================================================
+           PAGE: ADMIN DASHBOARD
+      ============================================================ -->
+      <div id="page-dashboard" class="app-page hidden space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h1 class="text-xl font-black text-slate-900">📊 Boshqaruv Paneli</h1>
+            <p class="text-xs text-slate-500">Real vaqtdagi savdo, chegirma va sof foyda ko'rsatkichlari</p>
+          </div>
+          <button onclick="openOrderModal()" class="btn-primary"><i class="fa-solid fa-plus mr-1"></i>Yangi Buyurtma</button>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="card border-l-4 border-indigo-500">
+            <div class="text-[11px] font-bold text-slate-400 uppercase mb-1">Jami Savdo</div>
+            <div class="text-xl font-black text-slate-900" id="kpiTotalSales">0 so'm</div>
+            <div class="text-[10px] text-slate-400 mt-1">Sotish narxida jami</div>
+          </div>
+          <div class="card border-l-4 border-emerald-500">
+            <div class="text-[11px] font-bold text-slate-400 uppercase mb-1">Sof Tushum</div>
+            <div class="text-xl font-black text-emerald-600" id="kpiNetRevenue">0 so'm</div>
+            <div class="text-[10px] text-slate-400 mt-1">Skidkalardan so'ng</div>
+          </div>
+          <div class="card border-l-4 border-amber-500">
+            <div class="text-[11px] font-bold text-slate-400 uppercase mb-1">Jami Skidkalar</div>
+            <div class="text-xl font-black text-amber-600" id="kpiDiscounts">0 so'm</div>
+            <div class="text-[10px] text-slate-400 mt-1">Barcha chegirmalar</div>
+          </div>
+          <div class="card border-l-4 border-blue-500">
+            <div class="text-[11px] font-bold text-slate-400 uppercase mb-1">Sof Foyda (Admin)</div>
+            <div class="text-xl font-black text-blue-600" id="kpiNetProfit">0 so'm</div>
+            <div class="text-[10px] text-slate-400 mt-1">Tan narx ayirilganda</div>
+          </div>
+        </div>
+
+        <!-- Chart -->
+        <div class="card">
+          <h3 class="text-sm font-bold text-slate-700 mb-3">Haftalik Savdo Dinamikasi</h3>
+          <div class="h-52"><canvas id="salesChart"></canvas></div>
+        </div>
+
+        <!-- Recent Orders -->
+        <div class="card">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-700">Oxirgi Buyurtmalar</h3>
+            <button onclick="goTo('page-orders')" class="text-xs text-indigo-600 font-semibold hover:underline">Barchasini ko'rish →</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="text-slate-400 uppercase border-b border-slate-100">
+                <tr>
+                  <th class="pb-2 pr-3">ID</th>
+                  <th class="pb-2 pr-3">Mijoz</th>
+                  <th class="pb-2 pr-3 admin-cost-col font-bold text-amber-700">Tan Narx</th>
+                  <th class="pb-2 pr-3">Sotish Summasi</th>
+                  <th class="pb-2 pr-3 admin-cost-col font-bold text-emerald-700">Foyda</th>
+                  <th class="pb-2 pr-3">Dastavchik</th>
+                  <th class="pb-2">Holat</th>
+                </tr>
+              </thead>
+              <tbody id="recentOrdersBody" class="divide-y divide-slate-50"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================================================
+           PAGE: FOYDALANUVCHILAR VA PAROLLAR (FAQAT ADMIN)
+      ============================================================ -->
+      <div id="page-users" class="app-page hidden space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h1 class="text-xl font-black text-slate-900">🔑 Foydalanuvchilar va Parollar</h1>
+            <p class="text-xs text-slate-500">Ro'yxatdan o'tgan barcha odamlar (klient va dastavchiklar), ularning telefon va parollari</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="exportFullBackup()" class="btn-outline text-xs">
+              <i class="fa-solid fa-download mr-1"></i>Bazani Saqlash (Backup)
+            </button>
+            <label class="btn-primary text-xs cursor-pointer flex items-center">
+              <i class="fa-solid fa-upload mr-1"></i>Bazani Tiklash
+              <input type="file" accept=".json" onchange="importFullBackup(event)" class="hidden">
+            </label>
+          </div>
+        </div>
+
+        <!-- Users KPI -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="card">
+            <div class="text-[11px] font-bold text-slate-400 uppercase mb-1">Jami Foydalanuvchilar</div>
+            <div class="text-2xl font-black text-slate-900" id="usersTotalCount">0 ta</div>
+          </div>
+          <div class="card">
+            <div class="text-[11px] font-bold text-slate-400 uppercase mb-1">Klientlar (Xaridorlar)</div>
+            <div class="text-2xl font-black text-indigo-600" id="usersClientCount">0 ta</div>
+          </div>
+          <div class="card">
+            <div class="text-[11px] font-bold text-slate-400 uppercase mb-1">Dastavchiklar (Kuryerlar)</div>
+            <div class="text-2xl font-black text-emerald-600" id="usersCourierCount">0 ta</div>
+          </div>
+        </div>
+
+        <!-- Users Search & Table -->
+        <div class="card space-y-3">
+          <div class="flex items-center gap-2">
+            <input type="text" id="usersSearchInput" oninput="renderUsersTable()" placeholder="🔍 Ismi yoki telefon raqami bo'yicha qidirish..."
+              class="form-input flex-1">
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="text-slate-400 uppercase border-b border-slate-100">
+                <tr>
+                  <th class="pb-2 pr-3">F.I.O. (Ismi)</th>
+                  <th class="pb-2 pr-3">Telefon (Login)</th>
+                  <th class="pb-2 pr-3">Roli</th>
+                  <th class="pb-2 pr-3">Paroli</th>
+                  <th class="pb-2 pr-3">Ro'yxatdan o'tgan sana</th>
+                  <th class="pb-2 text-right">Amallar</th>
+                </tr>
+              </thead>
+              <tbody id="usersTableBody" class="divide-y divide-slate-50">
+                <!-- Injected via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================================================
+           PAGE: QARZ HISOBOTI (ADMIN UCHUN KURYERLAR QARZI)
+      ============================================================ -->
+      <div id="page-debts" class="app-page hidden space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h1 class="text-xl font-black text-slate-900">💳 Kuryerlar Qarz Hisoboti</h1>
+            <p class="text-xs text-slate-500">Kuryerlar topshirmagan kunlik kassalar, yig'ilgan qarzlar va hisob-kitob</p>
+          </div>
+        </div>
+
+        <!-- Debts Notification Banner -->
+        <div id="debtsNotifBanner" class="hidden"></div>
+
+        <!-- Debts KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="card border-l-4 border-red-500">
+            <div class="text-[11px] font-bold text-slate-400 uppercase mb-1">Jami Kuryerlar Qarzi</div>
+            <div class="text-2xl font-black text-red-600" id="debtsGrandTotal">0 so'm</div>
+            <div class="text-[10px] text-slate-400 mt-1">Kassaga topshirilishi kerak bo'lgan mablag'</div>
+          </div>
+          <div class="card border-l-4 border-amber-500">
+            <div class="text-[11px] font-bold text-slate-400 uppercase mb-1">Qarzdor Kuryerlar</div>
+            <div class="text-2xl font-black text-amber-600" id="debtsCouriersCount">0 nafar</div>
+            <div class="text-[10px] text-slate-400 mt-1">Hozirda qo'lida puli bor kuryerlar</div>
+          </div>
+          <div class="card border-l-4 border-emerald-500">
+            <div class="text-[11px] font-bold text-slate-400 uppercase mb-1">Oxirgi Inkassatsiya</div>
+            <div class="text-lg font-bold text-emerald-600" id="debtsLastSettlement">—</div>
+            <div class="text-[10px] text-slate-400 mt-1">So'nggi qabul qilingan to'lov</div>
+          </div>
+        </div>
+
+        <!-- Couriers Debt List -->
+        <div class="card">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-800">Dastavchiklar va Ularning Qarzlari</h3>
+            <span class="text-xs text-slate-400">Batafsil ko'rish uchun kuryer ustiga bosing</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="text-slate-400 uppercase border-b border-slate-100">
+                <tr>
+                  <th class="pb-2 pr-3">Dastavchik</th>
+                  <th class="pb-2 pr-3">Telefon</th>
+                  <th class="pb-2 pr-3">Topshirilmagan Naqd Qarz</th>
+                  <th class="pb-2 pr-3">Plastik Tushum</th>
+                  <th class="pb-2 pr-3">Jami Qarz</th>
+                  <th class="pb-2 pr-3">Topshirilmagan Zakazlar</th>
+                  <th class="pb-2 text-right">Amal</th>
+                </tr>
+              </thead>
+              <tbody id="debtsTableBody" class="divide-y divide-slate-50">
+                <!-- Injected via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================================================
+           PAGE: QARZ HISOBOTI (KURYERNING O'Z OYNASI)
+      ============================================================ -->
+      <div id="page-driver-debts" class="app-page hidden space-y-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h1 class="text-xl font-black text-slate-900">💳 Mening Qarz Hisobotim</h1>
+            <p class="text-xs text-slate-500">Topshirilmagan pullarim va kunlik kassam</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="card border-l-4 border-red-500 bg-red-50/30">
+            <div class="text-[11px] font-bold text-slate-500 uppercase mb-1">Mening Jami Qarzim (Kassaga topshirishim kerak)</div>
+            <div class="text-3xl font-black text-red-600" id="myTotalDebtAmount">0 so'm</div>
+            <p class="text-xs text-slate-500 mt-1">Har kuni ish oxirida adminga topshiriladi</p>
+          </div>
+          <div class="card border-l-4 border-blue-500 bg-blue-50/30">
+            <div class="text-[11px] font-bold text-slate-500 uppercase mb-1">Shundan Plastik Karta To'lovlari</div>
+            <div class="text-2xl font-black text-blue-600" id="myCardDebtAmount">0 so'm</div>
+            <p class="text-xs text-slate-500 mt-1">Click / Payme orqali qabul qilingan</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="text-sm font-bold text-slate-800 mb-3">Topshirilmagan Buyurtmalar Ro'yxati</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="text-slate-400 uppercase border-b border-slate-100">
+                <tr>
+                  <th class="pb-2 pr-3">Zakaz ID</th>
+                  <th class="pb-2 pr-3">Yetkazilgan Sana</th>
+                  <th class="pb-2 pr-3">Mijoz</th>
+                  <th class="pb-2 pr-3">To'lov Turi</th>
+                  <th class="pb-2 pr-3">Summa (Qarz)</th>
+                  <th class="pb-2">Holati</th>
+                </tr>
+              </thead>
+              <tbody id="driverDebtOrdersBody" class="divide-y divide-slate-50">
+                <!-- Injected via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================================================
+           PAGE: OMBORXONA — XOMASHYO, RETSEPTLAR VA ISHLAB CHIQARISH (ADMIN)
+      ============================================================ -->
+      <div id="page-production" class="app-page hidden space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h1 class="text-xl font-black text-slate-900">🏭 Omborxona & Ishlab Chiqarish</h1>
+            <p class="text-xs text-slate-500">Xomashyolar qoldig'i, retseptlar va kun oxirida ishlab chiqarilgan mahsulotlarni ombordan avtomatik ayirish</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="openModal('modalAddRawMaterial')" class="btn-outline text-xs">
+              <i class="fa-solid fa-plus mr-1"></i>Xomashyo Kirim Qilish
+            </button>
+            <button onclick="openModal('modalAddRecipe')" class="btn-primary text-xs">
+              <i class="fa-solid fa-scroll mr-1"></i>Yangi Retsept
+            </button>
+          </div>
+        </div>
+
+        <!-- Tayyor Mahsulotlar Ombori (Avtomatik +/-) -->
+        <div id="finishedStockSummaryCard" class="card bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200">
+          <!-- Injected via JS: renderFinishedStockSummary() -->
+        </div>
+
+        <!-- Omborxona Tab Nav -->
+        <div class="flex border-b border-slate-200 gap-2 text-xs font-bold">
+          <button onclick="switchProductionTab('tab-raw-materials')" id="btn-tab-raw-materials" class="prod-tab-btn active px-4 py-2.5 rounded-t-xl bg-indigo-50 text-indigo-700 border-b-2 border-indigo-600 transition">
+            📦 Xomashyo Ombori
+          </button>
+          <button onclick="switchProductionTab('tab-recipes')" id="btn-tab-recipes" class="prod-tab-btn px-4 py-2.5 rounded-t-xl text-slate-500 hover:bg-slate-50 transition">
+            📜 Mahsulot Retseptlari (Pryanik, Keks...)
+          </button>
+          <button onclick="switchProductionTab('tab-daily-calc')" id="btn-tab-daily-calc" class="prod-tab-btn px-4 py-2.5 rounded-t-xl text-slate-500 hover:bg-slate-50 transition">
+            ⚡ Kunlik Ishlab Chiqarishni Kiritish
+          </button>
+          <button onclick="switchProductionTab('tab-prod-history')" id="btn-tab-prod-history" class="prod-tab-btn px-4 py-2.5 rounded-t-xl text-slate-500 hover:bg-slate-50 transition">
+            📅 Ishlab Chiqarish Tarixi
+          </button>
+        </div>
+
+        <!-- TAB 1: XOMASHYO OMBORI -->
+        <div id="tab-raw-materials" class="prod-tab-content space-y-4">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="rawMaterialsKpiGrid">
+            <!-- Dynamic cards: Un, Yog', Shakar, Tuxum... -->
+          </div>
+
+          <div class="card">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold text-slate-800">Barcha Xomashyolar Qoldig'i</h3>
+              <span class="text-xs text-slate-400">Ishlab chiqarilganda avtomatik kamayadi</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left">
+                <thead class="text-slate-400 uppercase border-b border-slate-100">
+                  <tr>
+                    <th class="pb-2 pr-3">Xomashyo Nomi</th>
+                    <th class="pb-2 pr-3">O'lchov Birligi</th>
+                    <th class="pb-2 pr-3">Ombordagi Joriy Qoldiq</th>
+                    <th class="pb-2 pr-3">1 kg / Birlik Narxi</th>
+                    <th class="pb-2 pr-3">Umumiy Qiymati</th>
+                    <th class="pb-2 pr-3">Holati</th>
+                    <th class="pb-2 text-right">Amal</th>
+                  </tr>
+                </thead>
+                <tbody id="rawMaterialsTableBody" class="divide-y divide-slate-50">
+                  <!-- Injected via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: RETSEPTLAR -->
+        <div id="tab-recipes" class="prod-tab-content hidden space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="recipesGridContainer">
+            <!-- Dynamic recipe cards -->
+          </div>
+        </div>
+
+        <!-- TAB 3: KUNLIK ISHLAB CHIQARISH KALKULYATORI VA OMBORDAN AYIRISH -->
+        <div id="tab-daily-calc" class="prod-tab-content hidden space-y-4">
+          <div class="card bg-gradient-to-br from-indigo-900 to-slate-900 text-white p-5 rounded-2xl">
+            <h3 class="text-base font-black mb-1">⚡ Kun Oxirida Ishlab Chiqarilgan Mahsulotlarni Kiritish</h3>
+            <p class="text-xs text-indigo-200">
+              Masalan: 35 ta pryanik va 23 ta keks chiqarildi deb yozsangiz, tizim retseptlar bo'yicha qancha un, yog', shakar ketganini hisoblab, xomashyo omboringizdan avtomatik ravishda ayiradi!
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- Left: Mahsulotlar sonini kiritish -->
+            <div class="card space-y-3">
+              <h4 class="text-xs font-bold text-slate-700 uppercase">1. Bugun qancha mahsulot chiqarildi?</h4>
+              <div id="productionInputsContainer" class="space-y-2.5">
+                <!-- Injected: Pryanik soni, Keks soni... -->
+              </div>
+              <div class="pt-2">
+                <button onclick="previewProductionDeduction()" class="w-full py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-xl text-xs font-bold transition">
+                  🔍 Xomashyo Sarfini Hisoblab Ko'rish
+                </button>
+              </div>
+            </div>
+
+            <!-- Right: Sarflanadigan xomashyolar va Tasdiqlash -->
+            <div class="card space-y-3 bg-slate-50 border-indigo-200">
+              <h4 class="text-xs font-bold text-slate-700 uppercase">2. Ombordan ayiriladigan xomashyolar:</h4>
+              <div id="productionDeductionPreview" class="p-4 bg-white rounded-xl border border-slate-200 text-xs text-slate-500">
+                Mahsulotlar miqdorini kiritib, "Hisoblash" tugmasini bosing...
+              </div>
+              <button id="btnExecuteDeduction" onclick="executeProductionDeduction()" disabled class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs transition disabled:opacity-50 disabled:cursor-not-allowed shadow-md">
+                ✅ Xomashyolardan Ayirish va Omborxonani Yangilash
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: ISHLAB CHIQARISH TARIXI -->
+        <div id="tab-prod-history" class="prod-tab-content hidden space-y-4">
+          <div class="card overflow-x-auto">
+            <h3 class="text-sm font-bold text-slate-800 mb-3">Ishlab Chiqarish va Sarflangan Xomashyo Tarixi</h3>
+            <table class="w-full text-xs text-left">
+              <thead class="text-slate-400 uppercase border-b border-slate-100">
+                <tr>
+                  <th class="pb-2 pr-3">Sana</th>
+                  <th class="pb-2 pr-3">Chiqarilgan Mahsulotlar</th>
+                  <th class="pb-2 pr-3">Sarflangan Xomashyolar (Ayirilgan)</th>
+                </tr>
+              </thead>
+              <tbody id="productionHistoryTableBody" class="divide-y divide-slate-50">
+                <!-- Injected via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ============================================================
+           PAGE: DASTAVCHIK BOSH SAHIFA
+      ============================================================ -->
+      <div id="page-driver-home" class="app-page hidden space-y-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h1 class="text-xl font-black text-slate-900">🏍️ Mening Vazifalarim</h1>
+            <p class="text-xs text-slate-500">Bugungi buyurtmalar va kassam</p>
+          </div>
+          <button onclick="openOrderModal()" class="btn-success"><i class="fa-solid fa-cart-plus mr-1"></i>Yangi Savdo Urish</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div class="card border-l-4 border-green-500">
+            <div class="text-[11px] font-bold text-slate-400 uppercase mb-1">Kassam (Naqd)</div>
+            <div class="text-xl font-black text-green-600" id="driverCash">0 so'm</div>
+          </div>
+          <div class="card border-l-4 border-blue-500">
+            <div class="text-[11px] font-bold text-slate-400 uppercase mb-1">Kassam (Plastik)</div>
+            <div class="text-xl font-black text-blue-600" id="driverCard">0 so'm</div>
+          </div>
+        </div>
+
+        <div class="card border-2 border-amber-300 bg-amber-50/40">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-black text-amber-900 flex items-center gap-2">
+              <span>🔔 Yangi Buyurtmalar (Kim birinchi olsa)</span>
+            </h3>
+            <span id="driverOpenOrdersBadge" class="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-200 text-amber-900">0 ta</span>
+          </div>
+          <div id="driverOpenOrdersList" class="space-y-3"></div>
+        </div>
+
+        <div class="card">
+          <h3 class="text-sm font-bold text-slate-700 mb-3">Menga Biriktirilgan Buyurtmalar</h3>
+          <div id="driverOrdersList" class="space-y-3"></div>
+        </div>
+      </div>
+
+      <!-- ============================================================
+           PAGE: KLIENT DASHBOARD
+      ============================================================ -->
+      <div id="page-client-home" class="app-page hidden space-y-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h1 class="text-xl font-black text-slate-900">🛒 Mahsulotlar Katalogi</h1>
+            <p class="text-xs text-slate-500">Tanlang, sonini belgilang va buyurtma bering</p>
+          </div>
+          <button onclick="openCartDrawer()" class="btn-primary relative shadow-md">
+            <i class="fa-solid fa-basket-shopping mr-1"></i>Savatcha
+            <span id="cartBadge" class="ml-1 bg-white text-indigo-700 rounded-full text-[10px] font-black px-1.5">0</span>
+          </button>
+        </div>
+
+        <!-- Search -->
+        <input type="text" id="clientSearch" oninput="renderClientCatalog()" placeholder="🔍 Tovar qidirish..."
+          class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+
+        <!-- Products Grid -->
+        <div id="clientProductGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4"></div>
+
+        <!-- Order History -->
+        <div class="card mt-4">
+          <h3 class="text-sm font-bold text-slate-700 mb-3">Mening Buyurtmalarim</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="text-slate-400 uppercase border-b border-slate-100">
+                <tr>
+                  <th class="pb-2 pr-3">ID</th>
+                  <th class="pb-2 pr-3">Sana</th>
+                  <th class="pb-2 pr-3">Summa</th>
+                  <th class="pb-2">Holat</th>
+                </tr>
+              </thead>
+              <tbody id="clientOrderHistory" class="divide-y divide-slate-50"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================================================
+           PAGE: MAHSULOTLAR
+      ============================================================ -->
+      <div id="page-products" class="app-page hidden space-y-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h1 class="text-xl font-black text-slate-900">📦 Mahsulotlar</h1>
+            <p class="text-xs text-slate-500">Barcha tovarlar ro'yxati</p>
+          </div>
+          <div id="adminProductBtn">
+            <button onclick="openProductModal()" class="btn-primary"><i class="fa-solid fa-plus mr-1"></i>Yangi Tovar Qo'shish</button>
+          </div>
+        </div>
+
+        <input type="text" id="productSearch" oninput="renderProductsPage()" placeholder="🔍 Tovar qidirish..."
+          class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+
+        <div id="productsGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4"></div>
+      </div>
+
+      <!-- ============================================================
+           PAGE: BUYURTMALAR
+      ============================================================ -->
+      <div id="page-orders" class="app-page hidden space-y-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h1 class="text-xl font-black text-slate-900">📋 Buyurtmalar</h1>
+          </div>
+          <button onclick="openOrderModal()" class="btn-primary"><i class="fa-solid fa-plus mr-1"></i>Yangi Buyurtma</button>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <select id="orderStatusFilter" onchange="renderOrdersPage()" class="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none">
+            <option value="">Barcha holatlar</option>
+            <option value="pending">Kutilmoqda</option>
+            <option value="on_way">Yo'lda</option>
+            <option value="delivered">Yetkazildi</option>
+            <option value="cancelled">Bekor</option>
+          </select>
+          <input type="text" id="orderSearch" oninput="renderOrdersPage()" placeholder="ID yoki mijoz nomi..."
+            class="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none flex-1 min-w-[180px]">
+        </div>
+
+        <div class="card overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead class="text-slate-400 uppercase border-b border-slate-100">
+              <tr>
+                <th class="pb-2 pr-3">ID</th>
+                <th class="pb-2 pr-3">Sana</th>
+                <th class="pb-2 pr-3">Mijoz</th>
+                <th class="pb-2 pr-3 admin-cost-col font-bold text-amber-700">Tan Narx</th>
+                <th class="pb-2 pr-3">Sotish Summasi</th>
+                <th class="pb-2 pr-3">Jami Skidka</th>
+                <th class="pb-2 pr-3">To'lov Summasi</th>
+                <th class="pb-2 pr-3 admin-cost-col font-bold text-emerald-700">Sof Foyda</th>
+                <th class="pb-2 pr-3">Dastavchik</th>
+                <th class="pb-2">Holat</th>
+              </tr>
+            </thead>
+            <tbody id="ordersTableBody" class="divide-y divide-slate-50"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ============================================================
+           PAGE: DASTAVCHIKLAR VA KASSA (ADMIN)
+      ============================================================ -->
+      <div id="page-couriers" class="app-page hidden space-y-5">
+        <h1 class="text-xl font-black text-slate-900">🏍️ Dastavchiklar va Kassa</h1>
+
+        <div class="card overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead class="text-slate-400 uppercase border-b border-slate-100">
+              <tr>
+                <th class="pb-2 pr-3">Ismi</th>
+                <th class="pb-2 pr-3">Telefon</th>
+                <th class="pb-2 pr-3">Skidka Limiti</th>
+                <th class="pb-2 pr-3">Naqd Kassasi</th>
+                <th class="pb-2 pr-3">Plastik Kassasi</th>
+                <th class="pb-2">Amal</th>
+              </tr>
+            </thead>
+            <tbody id="couriersTableBody" class="divide-y divide-slate-50"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ============================================================
+           PAGE: MIJOZLAR VA GOOGLE MAPS XARITASI
+      ============================================================ -->
+      <div id="page-customers" class="app-page hidden space-y-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h1 class="text-xl font-black text-slate-900">🗺️ Mijozlar va Google Xaritasi</h1>
+            <p class="text-xs text-slate-500">Google Maps sun'iy yo'ldosh va sxema xaritasi integratsiyasi</p>
+          </div>
+          <button onclick="openCustomerModal()" class="btn-primary"><i class="fa-solid fa-plus mr-1"></i>Yangi Mijoz</button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div class="lg:col-span-2 card p-3 flex flex-col">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                <i class="fa-solid fa-map-location-dot text-indigo-600"></i> Google Maps / Joylashuvlar
+              </span>
+              <span class="text-[11px] text-slate-400">Markerlarni bosing</span>
+            </div>
+            <div id="customersMap" class="w-full h-80 rounded-xl border border-slate-200"></div>
+          </div>
+          <div class="card">
+            <input type="text" id="custSearch" oninput="renderCustomersList()" placeholder="🔍 Mijoz qidirish..."
+              class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs mb-3 focus:outline-none">
+            <div id="customersList" class="space-y-2 max-h-72 overflow-y-auto"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================================================
+           PAGE: HISOBOTLAR
+      ============================================================ -->
+      <div id="page-reports" class="app-page hidden space-y-5">
+        <div class="flex items-center justify-between">
+          <h1 class="text-xl font-black text-slate-900">📈 Hisobotlar va Tahlil</h1>
+          <button onclick="exportExcel()" class="btn-success"><i class="fa-solid fa-file-excel mr-1"></i>Excel yuklab olish</button>
+        </div>
+
+        <div class="card flex flex-wrap gap-3 items-center text-xs">
+          <div class="flex items-center gap-2">
+            <span class="text-slate-500 font-semibold">Dan:</span>
+            <input type="date" id="rptStart" class="px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg">
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-slate-500 font-semibold">Gacha:</span>
+            <input type="date" id="rptEnd" class="px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg">
+          </div>
+          <button onclick="renderReportsPage()" class="px-3 py-1.5 bg-indigo-600 text-white rounded-lg font-bold">Filtrlash</button>
+        </div>
+
+        <!-- KPI Cards: Jami Savdo & Skidkalar Turlari -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="card border-l-4 border-indigo-500">
+            <div class="text-[11px] text-slate-400 uppercase font-bold mb-1">Jami Savdo</div>
+            <div class="text-lg font-black text-slate-900" id="rptTotalSales">0 so'm</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">Sotish narxida jami</div>
+          </div>
+          <div class="card border-l-4 border-amber-500">
+            <div class="text-[11px] text-slate-400 uppercase font-bold mb-1">Jami Skidkalar</div>
+            <div class="text-lg font-black text-amber-600" id="rptTotalDisc">0 so'm</div>
+            <div class="text-[10px] text-amber-600 font-semibold mt-0.5" id="rptTotalDiscSub">Barcha skidkalar</div>
+          </div>
+          <div class="card border-l-4 border-emerald-500">
+            <div class="text-[11px] text-slate-400 uppercase font-bold mb-1">Sof Tushum</div>
+            <div class="text-lg font-black text-emerald-600" id="rptNetRevenue">0 so'm</div>
+            <div class="text-[10px] text-emerald-600 font-semibold mt-0.5">Kassaga tushgan</div>
+          </div>
+          <div class="card border-l-4 border-blue-500">
+            <div class="text-[11px] text-slate-400 uppercase font-bold mb-1">Sof Foyda (Admin)</div>
+            <div class="text-lg font-black text-blue-600" id="rptNetProfit">0 so'm</div>
+            <div class="text-[10px] text-blue-500 font-semibold mt-0.5">Tan narxdan keyin</div>
+          </div>
+        </div>
+
+        <!-- Skidkalar Darajalari (Tovar, Zakaz, Dastavchik skidkalari) -->
+        <div class="card bg-slate-50 border border-slate-200">
+          <h3 class="text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+            <span>🏷️</span> Skidkalar Bo'yicha Alohida Hisobot
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="p-3 bg-white rounded-xl border border-slate-200">
+              <span class="text-[11px] font-bold text-slate-500 uppercase">1. Tovar Skidkalari</span>
+              <div class="text-base font-black text-slate-900 mt-1" id="rptProdDiscSum">0 so'm</div>
+              <span class="text-[10px] text-slate-400">Tovarga berilgan aksiya</span>
+            </div>
+            <div class="p-3 bg-white rounded-xl border border-slate-200">
+              <span class="text-[11px] font-bold text-slate-500 uppercase">2. Zakaz Skidkalari</span>
+              <div class="text-base font-black text-slate-900 mt-1" id="rptOrderDiscSum">0 so'm</div>
+              <span class="text-[10px] text-slate-400">Buyurtmaga umumiy chegirma</span>
+            </div>
+            <div class="p-3 bg-white rounded-xl border border-slate-200">
+              <span class="text-[11px] font-bold text-slate-500 uppercase">3. Dastavchik Skidkalari</span>
+              <div class="text-base font-black text-purple-700 mt-1" id="rptCourierDiscSum">0 so'm</div>
+              <span class="text-[10px] text-purple-500">Kuryer tomonidan berilgan</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2 TA TAHLIL JADVALI: HUDUDLAR VA TOVARLAR BO'YICHA -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- HUDUDLAR BO'YICHA HISOBOT -->
+          <div class="card overflow-x-auto">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                <span>📍</span> Hududlar Bo'yicha Hisobot
+              </h3>
+              <span class="text-[11px] text-slate-400 font-semibold" id="rptRegionCount">0 ta hudud</span>
+            </div>
+            <table class="w-full text-xs text-left">
+              <thead class="text-slate-400 uppercase border-b border-slate-100">
+                <tr>
+                  <th class="pb-2 pr-2">Hudud</th>
+                  <th class="pb-2 pr-2 text-center">Zakaz</th>
+                  <th class="pb-2 pr-2">Jami Savdo</th>
+                  <th class="pb-2 pr-2">Skidka</th>
+                  <th class="pb-2">Sof Tushum</th>
+                </tr>
+              </thead>
+              <tbody id="reportRegionTableBody" class="divide-y divide-slate-50">
+                <!-- Injected via JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- TOVARLAR BO'YICHA HISOBOT -->
+          <div class="card overflow-x-auto">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                <span>📦</span> Tovarlar Bo'yicha Savdo
+              </h3>
+              <span class="text-[11px] text-slate-400 font-semibold" id="rptProdCount">0 ta tovar</span>
+            </div>
+            <table class="w-full text-xs text-left">
+              <thead class="text-slate-400 uppercase border-b border-slate-100">
+                <tr>
+                  <th class="pb-2 pr-2">Tovar</th>
+                  <th class="pb-2 pr-2 text-center">Sotildi</th>
+                  <th class="pb-2 pr-2">Jami Savdo</th>
+                  <th class="pb-2 pr-2">Skidka</th>
+                  <th class="pb-2">Sof Tushum</th>
+                </tr>
+              </thead>
+              <tbody id="reportProductTableBody" class="divide-y divide-slate-50">
+                <!-- Injected via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card overflow-x-auto">
+          <h3 class="text-sm font-bold text-slate-700 mb-3">Barcha Buyurtmalar Tafsiloti</h3>
+          <table id="reportTable" class="w-full text-xs text-left">
+            <thead class="text-slate-400 uppercase border-b border-slate-100">
+              <tr>
+                <th class="pb-2 pr-3">ID</th>
+                <th class="pb-2 pr-3">Mijoz</th>
+                <th class="pb-2 pr-3">Hudud</th>
+                <th class="pb-2 pr-3">Dastavchik</th>
+                <th class="pb-2 pr-3 admin-cost-col font-bold text-amber-700">Tan Narx</th>
+                <th class="pb-2 pr-3">Tovar Skidkasi</th>
+                <th class="pb-2 pr-3">Zakaz Skidkasi</th>
+                <th class="pb-2 pr-3">Dastavchik Skidkasi</th>
+                <th class="pb-2 pr-3">Jami Skidka</th>
+                <th class="pb-2 pr-3">Sof Tushum</th>
+                <th class="pb-2 admin-cost-col font-bold text-emerald-700">Sof Foyda</th>
+              </tr>
+            </thead>
+            <tbody id="reportTableBody" class="divide-y divide-slate-50"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- ============================================================
+     MODALS
+============================================================ -->
+
+<!-- SAVATCHA (CART DRAWER) -->
+<div id="cartDrawer" class="fixed inset-0 z-50 hidden">
+  <div class="absolute inset-0 bg-black/50" onclick="closeCartDrawer()"></div>
+  <div class="absolute right-0 top-0 bottom-0 w-full max-w-sm bg-white shadow-2xl flex flex-col">
+    <div class="p-4 bg-indigo-600 text-white flex items-center justify-between">
+      <h3 class="font-bold flex items-center gap-2"><i class="fa-solid fa-basket-shopping"></i> Savatcha</h3>
+      <button onclick="closeCartDrawer()" class="text-white/70 hover:text-white text-xl">&times;</button>
+    </div>
+    <div id="cartItemsContainer" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+    <div class="p-4 border-t border-slate-100 space-y-3">
+      <div class="flex justify-between font-bold text-slate-900">
+        <span>Jami To'lov:</span>
+        <span id="cartTotalPrice" class="text-indigo-700 text-base">0 so'm</span>
+      </div>
+      <button onclick="checkoutFromCart()" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm transition shadow-lg shadow-indigo-600/25">
+        Buyurtma Berish →
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- YANGI BUYURTMA MODALI -->
+<div id="orderModal" class="modal-overlay hidden">
+  <div class="modal-box max-w-2xl">
+    <div class="modal-header">
+      <h3 class="font-bold text-sm flex items-center gap-2"><span>📋</span>Yangi Buyurtma Rasmiylashtirish</h3>
+      <button onclick="closeModal('orderModal')" class="text-white/70 hover:text-white text-xl">&times;</button>
+    </div>
+    <div class="p-5 space-y-4 overflow-y-auto max-h-[75vh]">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="form-label">Mijoz ismi</label>
+          <input type="text" id="oCustomerName" list="custList" oninput="onCustomerTypeAhead(this.value)"
+            placeholder="Mavjud mijozni tanlang yoki yangi kiriting" class="form-input">
+          <datalist id="custList"></datalist>
+        </div>
+        <div>
+          <label class="form-label">Telefon</label>
+          <input type="text" id="oCustomerPhone" placeholder="+998 90 000 00 00" class="form-input">
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="form-label">Hudud (erkin yozing)</label>
+          <input type="text" id="oRegion" list="regionDatalist" placeholder="Masalan: Yunusobod, Chilonzor..." class="form-input font-semibold" autocomplete="off">
+          <datalist id="regionDatalist"></datalist>
+        </div>
+        <div>
+          <label class="form-label">Aniq manzil</label>
+          <div class="flex gap-1">
+            <input type="text" id="oAddress" placeholder="Ko'cha, uy raqami..." class="form-input flex-1">
+            <button type="button" onclick="getMyGPS()" class="px-2.5 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-xl text-xs font-bold border border-indigo-200 transition" title="GPS">
+              <i class="fa-solid fa-location-crosshairs"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-1">
+          <label class="form-label mb-0">Google Maps orqali lokatsiyani tanlang:</label>
+          <span id="oCoordLabel" class="text-[11px] font-mono text-indigo-600 font-semibold">41.3111, 69.2797</span>
+        </div>
+        <div id="orderMapPicker" class="w-full h-44 rounded-xl border border-slate-200"></div>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <label class="form-label mb-0 font-bold">Tovarlar Ro'yxati</label>
+          <button onclick="addItemRow()" type="button" class="text-xs text-indigo-600 font-bold hover:text-indigo-800">+ Tovar qo'shish</button>
+        </div>
+        <div id="orderItemsBody" class="space-y-2"></div>
+      </div>
+
+      <div class="bg-slate-50 rounded-xl p-4 space-y-3">
+        <h4 class="text-xs font-bold text-slate-600 uppercase">Skidkalar (3 daraja)</h4>
+        <div class="grid grid-cols-3 gap-2 text-xs">
+          <div>
+            <label class="form-label">1. Tovar skidkasi</label>
+            <div class="text-sm font-black text-slate-700" id="calcProdDiscount">0 so'm</div>
+            <span class="text-[10px] text-slate-400">Avtomatik</span>
+          </div>
+          <div>
+            <label class="form-label">2. Zakaz skidkasi</label>
+            <div class="flex gap-1">
+              <input type="number" id="oOrderDiscVal" value="0" min="0" oninput="recalc()" class="form-input py-1 text-sm font-bold">
+              <select id="oOrderDiscType" onchange="recalc()" class="form-input py-1 text-xs w-16">
+                <option value="percent">%</option>
+                <option value="fixed">so'm</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="form-label">3. Kuryer skidkasi</label>
+            <div class="flex gap-1">
+              <input type="number" id="oCourierDiscVal" value="0" min="0" oninput="recalc()" class="form-input py-1 text-sm font-bold">
+              <select id="oCourierDiscType" onchange="recalc()" class="form-input py-1 text-xs w-16">
+                <option value="percent">%</option>
+                <option value="fixed">so'm</option>
+              </select>
+            </div>
+            <span id="courierLimitHint" class="text-[10px] text-amber-600"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-indigo-950 text-white rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="text-xs space-y-1">
+          <div>Sotish summasi: <span id="calcSubtotal" class="font-bold">0 so'm</span></div>
+          <div class="text-amber-300">Jami skidka: <span id="calcTotalDiscount">-0 so'm</span></div>
+          <div id="calcAdminProfitRow" class="admin-cost-col text-emerald-400 font-bold">
+            Sof foyda: <span id="calcNetProfit">0 so'm</span>
+          </div>
+        </div>
+        <div class="text-right">
+          <div class="text-xs text-indigo-300 font-semibold">Mijoz to'laydigan summa:</div>
+          <div class="text-2xl font-black text-emerald-400" id="calcGrandTotal">0 so'm</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="form-label">Dastavchik</label>
+          <select id="oCourierId" class="form-input"></select>
+        </div>
+        <div>
+          <label class="form-label">To'lov turi</label>
+          <select id="oPayment" class="form-input">
+            <option value="cash">Naqd pul</option>
+            <option value="card">Plastik karta</option>
+            <option value="mixed">Aralash</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="px-5 py-3 bg-slate-50 border-t flex justify-end gap-2">
+      <button onclick="closeModal('orderModal')" class="btn-outline">Bekor</button>
+      <button onclick="submitOrder()" class="btn-primary">✅ Tasdiqlash</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOVAR QO'SHISH MODALI (ADMIN ONLY) -->
+<div id="productModal" class="modal-overlay hidden">
+  <div class="modal-box max-w-lg">
+    <div class="modal-header">
+      <h3 class="font-bold text-sm" id="productModalTitle">Yangi Tovar Qo'shish</h3>
+      <button onclick="closeModal('productModal')" class="text-white/70 hover:text-white text-xl">&times;</button>
+    </div>
+    <form onsubmit="submitProduct(event)" class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+      <input type="hidden" id="editProdId">
+      <div>
+        <label class="form-label">Tovar nomi</label>
+        <input type="text" id="pName" required placeholder="Masalan: Pryanik (shokoladli) yoki Keks" class="form-input">
+      </div>
+
+      <div class="grid grid-cols-3 gap-2.5">
+        <div class="bg-amber-50 p-2.5 rounded-xl border border-amber-200">
+          <label class="form-label text-amber-800 text-[11px] mb-1">1 kg Tan Narxi</label>
+          <input type="number" id="pBuyPrice" min="0" placeholder="14000" class="form-input border-amber-300 font-bold text-xs">
+          <span class="text-[9px] text-amber-600 block mt-0.5">Admin maxfiy</span>
+        </div>
+        <div>
+          <label class="form-label text-[11px] mb-1">1 kg Sotish Narxi</label>
+          <input type="number" id="pPrice" required min="0" placeholder="22000" class="form-input font-bold text-xs">
+          <span class="text-[9px] text-slate-400 block mt-0.5">Asosiy narx</span>
+        </div>
+        <div class="bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
+          <label class="form-label text-emerald-800 text-[11px] mb-1">Ombordagi Qoldiq (kg)</label>
+          <input type="number" step="0.1" id="pStockKg" min="0" placeholder="100" class="form-input border-emerald-300 font-bold text-xs text-emerald-700">
+          <span class="text-[9px] text-emerald-600 block mt-0.5">Ombordagi kg</span>
+        </div>
+      </div>
+
+      <!-- Upakovkalar / Qadoq turlari -->
+      <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+        <div class="flex items-center justify-between">
+          <div>
+            <label class="form-label mb-0 font-bold text-xs text-slate-800">Qadoq turlari / Upakovkalar (ixtiyoriy)</label>
+            <p class="text-[10px] text-slate-400">Masalan: 500 g, 900 g, 3 kg karobka. Kiritilmasa 1 kg narxi bo'yicha sotiladi.</p>
+          </div>
+          <button type="button" onclick="addProductPackagingRow()" class="px-2.5 py-1 bg-indigo-50 text-indigo-700 hover:bg-indigo-600 hover:text-white rounded-lg text-xs font-bold transition">
+            + Upakovka
+          </button>
+        </div>
+        <div id="productPackagingRows" class="space-y-2">
+          <!-- Injected packaging rows -->
+        </div>
+      </div>
+
+      <div>
+        <label class="form-label">Tovar Aksiya Skidkasi (ixtiyoriy)</label>
+        <div class="flex gap-2">
+          <input type="number" id="pDiscountVal" value="0" min="0" class="form-input">
+          <select id="pDiscountType" class="form-input w-24 font-bold">
+            <option value="percent">%</option>
+            <option value="fixed">so'm</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label class="form-label">Rasmlar (3 tagacha yuklash mumkin)</label>
+        <div class="grid grid-cols-3 gap-2">
+          <div class="image-upload-slot" onclick="document.getElementById('imgInput1').click()">
+            <img id="imgPreview1" class="hidden w-full h-full object-cover rounded-lg absolute inset-0">
+            <span class="image-upload-placeholder" id="imgPlaceholder1">📷<br><span class="text-[10px]">Rasm 1</span></span>
+            <input type="file" id="imgInput1" accept="image/*" class="hidden" onchange="previewImg(this,'imgPreview1','imgPlaceholder1')">
+          </div>
+          <div class="image-upload-slot" onclick="document.getElementById('imgInput2').click()">
+            <img id="imgPreview2" class="hidden w-full h-full object-cover rounded-lg absolute inset-0">
+            <span class="image-upload-placeholder" id="imgPlaceholder2">📷<br><span class="text-[10px]">Rasm 2</span></span>
+            <input type="file" id="imgInput2" accept="image/*" class="hidden" onchange="previewImg(this,'imgPreview2','imgPlaceholder2')">
+          </div>
+          <div class="image-upload-slot" onclick="document.getElementById('imgInput3').click()">
+            <img id="imgPreview3" class="hidden w-full h-full object-cover rounded-lg absolute inset-0">
+            <span class="image-upload-placeholder" id="imgPlaceholder3">📷<br><span class="text-[10px]">Rasm 3</span></span>
+            <input type="file" id="imgInput3" accept="image/*" class="hidden" onchange="previewImg(this,'imgPreview3','imgPlaceholder3')">
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('productModal')" class="btn-outline">Bekor</button>
+        <button type="submit" class="btn-primary">Saqlash</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- KURYER QARZ TAFSILOTLARI MODALI (ADMIN UCHUN) -->
+<div id="modalCourierDebtDetail" class="modal-overlay hidden">
+  <div class="modal-box max-w-xl">
+    <div class="modal-header">
+      <h3 class="font-bold text-sm flex items-center gap-2">
+        <i class="fa-solid fa-file-invoice-dollar"></i>
+        <span id="debtDetailCourierTitle">Dastavchik Qarz Tafsiloti</span>
+      </h3>
+      <button onclick="closeModal('modalCourierDebtDetail')" class="text-white/70 hover:text-white text-xl">&times;</button>
+    </div>
+    <div class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+      <div class="bg-red-50 p-4 rounded-xl border border-red-200 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="text-xs text-red-600 font-bold uppercase">Joriy Jami Qarz (<span id="debtDetailCourierNameBadge">—</span>):</span>
+            <div class="text-2xl font-black text-red-700" id="debtDetailTotalSum">0 so'm</div>
+            <div class="text-[11px] text-slate-600 mt-0.5" id="debtDetailSplitSum">Naqd: 0 so'm | Plastik: 0 so'm</div>
+          </div>
+        </div>
+
+        <div class="bg-white p-3 rounded-xl border border-red-100 space-y-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="form-label text-[11px] mb-1">Bugun topshirgan summa (so'm)</label>
+              <input type="number" id="debtPayAmount" min="0" oninput="updateDebtPayPreview()" placeholder="Summani kiriting..." class="form-input font-black text-emerald-700">
+            </div>
+            <div>
+              <label class="form-label text-[11px] mb-1">Qaysi kassadan?</label>
+              <select id="debtPayMethod" class="form-input font-semibold text-xs">
+                <option value="auto">Avtomatik (Naqd + Plastik)</option>
+                <option value="cash">Naqd kassadan</option>
+                <option value="card">Plastik kassadan</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div class="text-xs font-bold text-slate-700">
+              Yana qoladigan qarz: <span id="debtRemainingPreview" class="text-red-600 font-black">0 so'm</span>
+            </div>
+            <button onclick="settleSpecificCourierDebt()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-md transition flex items-center gap-1.5">
+              <i class="fa-solid fa-hand-holding-dollar"></i>
+              <span>Summani Qabul Qilish</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h4 class="text-xs font-bold text-slate-700 uppercase mb-2">Topshirilmagan Buyurtmalar Ro'yxati:</h4>
+        <div class="overflow-y-auto max-h-44 border border-slate-200 rounded-xl">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-50 text-slate-400 uppercase border-b border-slate-200">
+              <tr>
+                <th class="p-2.5">Zakaz ID</th>
+                <th class="p-2.5">Sana</th>
+                <th class="p-2.5">Mijoz</th>
+                <th class="p-2.5">To'lov</th>
+                <th class="p-2.5 text-right">Summa</th>
+              </tr>
+            </thead>
+            <tbody id="debtDetailOrdersTbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div>
+        <h4 class="text-xs font-bold text-slate-700 uppercase mb-2">Oxirgi Topshirgan Pullari Tarixi:</h4>
+        <div class="overflow-y-auto max-h-36 border border-slate-200 rounded-xl">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-50 text-slate-400 uppercase border-b border-slate-200">
+              <tr>
+                <th class="p-2">Sana</th>
+                <th class="p-2">Topshirdi</th>
+                <th class="p-2">Usul</th>
+                <th class="p-2 text-right">Qolgan Qarz</th>
+              </tr>
+            </thead>
+            <tbody id="debtCourierHistoryTbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="flex justify-end">
+        <button onclick="closeModal('modalCourierDebtDetail')" class="btn-outline">Yopish</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- XOMASHYO QO'SHISH / KIRIM MODALI -->
+<div id="modalAddRawMaterial" class="modal-overlay hidden">
+  <div class="modal-box max-w-sm">
+    <div class="modal-header">
+      <h3 class="font-bold text-sm">Xomashyo Kirim Qilish / Qo'shish</h3>
+      <button onclick="closeModal('modalAddRawMaterial')" class="text-white/70 hover:text-white text-xl">&times;</button>
+    </div>
+    <form onsubmit="submitRawMaterial(event)" class="p-5 space-y-4">
+      <div>
+        <label class="form-label">Xomashyo Nomi</label>
+        <input type="text" id="rmName" required placeholder="Masalan: Un, Shakar, Yog', Tuxum..." class="form-input">
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="form-label">O'lchov Birligi</label>
+          <select id="rmUnit" class="form-input font-semibold">
+            <option value="kg" selected>kg (kilogramm)</option>
+            <option value="litr">litr</option>
+            <option value="dona">dona</option>
+            <option value="gramm">gramm</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label">Miqdori (kg/dona)</label>
+          <input type="number" step="0.01" id="rmStock" required min="0" placeholder="Masalan: 50" class="form-input font-bold text-indigo-700">
+        </div>
+      </div>
+      <div>
+        <label class="form-label">Narxi (1 kg / birlik xarid narxi, so'mda)</label>
+        <input type="number" step="1" id="rmPrice" placeholder="Masalan: 6500" class="form-input font-bold text-emerald-700">
+        <p class="text-[10px] text-slate-400 mt-1">1 kg yoki 1 birlik xomashyoning narxini yozing</p>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('modalAddRawMaterial')" class="btn-outline">Bekor</button>
+        <button type="submit" class="btn-primary">Omborga Qo'shish</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- YANGI RETSEPT MODALI -->
+<div id="modalAddRecipe" class="modal-overlay hidden">
+  <div class="modal-box max-w-lg">
+    <div class="modal-header">
+      <h3 class="font-bold text-sm">Yangi Mahsulot Retsepti (Kalkulyatsiya & Tan Narx)</h3>
+      <button onclick="closeModal('modalAddRecipe')" class="text-white/70 hover:text-white text-xl">&times;</button>
+    </div>
+    <form onsubmit="submitRecipe(event)" class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="form-label">Mahsulot Nomi</label>
+          <input type="text" id="rcpName" required placeholder="Masalan: Pryanik, Keks, Shirin kulcha..." class="form-input">
+        </div>
+        <div>
+          <label class="form-label">Ombordagi Tovarga Bog'lash (ixtiyoriy)</label>
+          <select id="rcpProductId" class="form-input text-xs font-semibold">
+            <option value="">— Nomi bo'yicha avtomatik —</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="form-label">1 ta retseptdan chiqadigan mahsulot</label>
+          <div class="relative">
+            <input type="number" step="0.01" id="rcpYieldKg" required min="0.01" oninput="recalcRecipeCostPreview()" placeholder="Masalan: 25 yoki 50" class="form-input font-bold pr-12 text-indigo-700">
+            <span class="absolute right-3 top-2.5 text-xs font-bold text-slate-400">miqdor</span>
+          </div>
+        </div>
+        <div>
+          <label class="form-label">O'lchov birligi</label>
+          <select id="rcpYieldUnit" onchange="recalcRecipeCostPreview()" class="form-input font-bold">
+            <option value="kg" selected>kg (kilogramm)</option>
+            <option value="dona">dona</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- XOMASHYOLAR -->
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <label class="form-label mb-0 font-bold text-slate-800">1 ta retsept uchun xomashyolar (masalliqlar):</label>
+          <button type="button" onclick="addRecipeIngredientRow()" class="text-xs font-bold text-indigo-600 hover:text-indigo-800">+ Xomashyo qo'shish</button>
+        </div>
+        <div id="recipeIngredientsRows" class="space-y-2">
+          <!-- Rows injected -->
+        </div>
+      </div>
+
+      <!-- QO'SHIMCHA XARAJATLAR (ISHCHI, UPAKOVKA, GAZ, BOSHQA) -->
+      <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-3">
+        <h4 class="text-xs font-bold text-slate-800 flex items-center gap-1.5 uppercase tracking-wider">
+          <span>💼</span> 1 ta retsept uchun qo'shimcha xarajatlar:
+        </h4>
+        <div class="grid grid-cols-2 gap-2.5 text-xs">
+          <div>
+            <label class="form-label text-[11px] mb-1">Ishchi puli (mehnat haqi, so'm)</label>
+            <input type="number" min="0" id="rcpLaborCost" oninput="recalcRecipeCostPreview()" placeholder="0" class="form-input py-1.5 text-xs font-bold">
+          </div>
+          <div>
+            <label class="form-label text-[11px] mb-1">Upakovka puli (karobka, lenta, so'm)</label>
+            <input type="number" min="0" id="rcpPackagingCost" oninput="recalcRecipeCostPreview()" placeholder="0" class="form-input py-1.5 text-xs font-bold">
+          </div>
+          <div>
+            <label class="form-label text-[11px] mb-1">Gaz / elektr / energiya (so'm)</label>
+            <input type="number" min="0" id="rcpUtilityCost" oninput="recalcRecipeCostPreview()" placeholder="0" class="form-input py-1.5 text-xs font-bold">
+          </div>
+          <div>
+            <label class="form-label text-[11px] mb-1">Boshqa qo'shimcha xarajat (so'm)</label>
+            <input type="number" min="0" id="rcpOtherCost" oninput="recalcRecipeCostPreview()" placeholder="0" class="form-input py-1.5 text-xs font-bold">
+          </div>
+        </div>
+      </div>
+
+      <!-- JONLI TAN NARX KALKULYATSIYASI -->
+      <div class="bg-indigo-950 text-white p-3.5 rounded-xl space-y-2 text-xs">
+        <div class="flex justify-between items-center text-slate-300">
+          <span>Xomashyo masalliqlari:</span>
+          <span class="font-bold text-white" id="rcpPrevMatCost">0 so'm</span>
+        </div>
+        <div class="flex justify-between items-center text-slate-300">
+          <span>Qo'shimcha xarajatlar (ishchi, upakovka, gaz...):</span>
+          <span class="font-bold text-amber-300" id="rcpPrevExtraCost">0 so'm</span>
+        </div>
+        <div class="pt-2 border-t border-indigo-800/80 flex justify-between items-center text-sm">
+          <span class="font-bold text-white">1 ta retsept umumiy tan narxi:</span>
+          <span class="font-black text-amber-400 text-base" id="rcpPrevTotalCost">0 so'm</span>
+        </div>
+        <div class="p-2 bg-indigo-900/70 rounded-lg flex justify-between items-center text-xs">
+          <span class="font-bold text-emerald-300" id="rcpPrevUnitLabel">1 kg tayyor mahsulot tan narxi:</span>
+          <span class="font-black text-emerald-400 text-sm" id="rcpPrevUnitCost">0 so'm / kg</span>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('modalAddRecipe')" class="btn-outline">Bekor</button>
+        <button type="submit" class="btn-primary">Retseptni Saqlash</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- FOYDALANUVCHI PAROLINI O'ZGARTIRISH MODALI (ADMIN) -->
+<div id="modalEditUserPass" class="modal-overlay hidden">
+  <div class="modal-box max-w-sm">
+    <div class="modal-header">
+      <h3 class="font-bold text-sm">Parolni O'zgartirish</h3>
+      <button onclick="closeModal('modalEditUserPass')" class="text-white/70 hover:text-white">&times;</button>
+    </div>
+    <div class="p-5 space-y-4">
+      <input type="hidden" id="editUserPassId">
+      <div>
+        <span class="text-xs text-slate-400">Foydalanuvchi:</span>
+        <div id="editUserPassName" class="font-bold text-slate-800 text-sm"></div>
+      </div>
+      <div>
+        <label class="form-label">Yangi Parol</label>
+        <input type="text" id="editUserNewPass" required placeholder="Yangi parol kiriting" class="form-input font-bold text-slate-900">
+      </div>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('modalEditUserPass')" class="btn-outline">Bekor</button>
+        <button onclick="saveUserNewPassword()" class="btn-primary">Saqlash</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MIJOZ QO'SHISH MODALI -->
+<div id="customerModal" class="modal-overlay hidden">
+  <div class="modal-box max-w-md">
+    <div class="modal-header">
+      <h3 class="font-bold text-sm">Yangi Mijoz Qo'shish</h3>
+      <button onclick="closeModal('customerModal')" class="text-white/70 hover:text-white text-xl">&times;</button>
+    </div>
+    <form onsubmit="submitCustomer(event)" class="p-5 space-y-4">
+      <div>
+        <label class="form-label">Ismi / Do'kon nomi</label>
+        <input type="text" id="cName" required class="form-input" placeholder="Oqtepa Do'koni">
+      </div>
+      <div>
+        <label class="form-label">Telefon</label>
+        <input type="text" id="cPhone" required class="form-input" placeholder="+998 90 000 00 00">
+      </div>
+      <div>
+        <label class="form-label">Hudud</label>
+        <select id="cRegion" class="form-input">
+          <option value="Yunusobod tumani">Yunusobod tumani</option>
+          <option value="Chilonzor tumani">Chilonzor tumani</option>
+          <option value="Yakkasaroy tumani">Yakkasaroy tumani</option>
+          <option value="Mirzo Ulug'bek tumani">Mirzo Ulug'bek tumani</option>
+          <option value="Sergeli tumani">Sergeli tumani</option>
+          <option value="Yashnobod tumani">Yashnobod tumani</option>
+        </select>
+      </div>
+      <div>
+        <label class="form-label">Manzil</label>
+        <input type="text" id="cAddress" required class="form-input" placeholder="Ko'cha, uy raqami">
+      </div>
+      <div>
+        <label class="form-label">Google Xaritadan nuqta belgilang:</label>
+        <div id="custModalMap" class="w-full h-36 rounded-xl border border-slate-200"></div>
+        <input type="hidden" id="cLat" value="41.3111">
+        <input type="hidden" id="cLng" value="69.2797">
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeModal('customerModal')" class="btn-outline">Bekor</button>
+        <button type="submit" class="btn-primary">Saqlash</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- DASTAVCHIK SKIDKA MODALI -->
+<div id="courierDiscModal" class="modal-overlay hidden">
+  <div class="modal-box max-w-sm">
+    <div class="modal-header">
+      <h3 class="font-bold text-sm">Skidka Limitini O'zgartirish</h3>
+      <button onclick="closeModal('courierDiscModal')" class="text-white/70 hover:text-white">&times;</button>
+    </div>
+    <div class="p-5 space-y-4">
+      <input type="hidden" id="editCourierDiscId">
+      <p id="editCourierDiscName" class="text-sm font-bold text-slate-800"></p>
+      <div>
+        <label class="form-label">Yangi chegirma limiti (%)</label>
+        <input type="number" id="newCourierDiscLimit" min="0" max="50" class="form-input text-lg font-black">
+      </div>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('courierDiscModal')" class="btn-outline">Bekor</button>
+        <button onclick="saveCourierDiscount()" class="btn-primary">Saqlash</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MARSHRUT MODALI -->
+<div id="routeModal" class="modal-overlay hidden">
+  <div class="modal-box max-w-2xl">
+    <div class="modal-header">
+      <h3 class="font-bold text-sm">🗺️ Google Maps Marshruti va Yaqin Buyurtmalar</h3>
+      <button onclick="closeModal('routeModal')" class="text-white/70 hover:text-white text-xl">&times;</button>
+    </div>
+    <div class="p-4 space-y-4">
+      <div id="routeMap" class="w-full h-64 rounded-xl border border-slate-200"></div>
+      <div>
+        <h4 class="text-xs font-bold text-slate-600 uppercase mb-2">5 km radiusdagi boshqa buyurtmalar:</h4>
+        <div id="nearbyOrdersList" class="space-y-2 max-h-48 overflow-y-auto"></div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('routeModal')" class="btn-outline">Yopish</button>
+        <button id="googleMapsBtn" onclick="openGoogleMaps()" class="btn-primary"><i class="fa-solid fa-diamond-turn-right mr-1"></i>Google Maps Navigator</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CHEK MODALI -->
+<div id="receiptModal" class="modal-overlay hidden">
+  <div class="modal-box max-w-sm">
+    <div class="modal-header">
+      <h3 class="font-bold text-sm">🧾 Buyurtma Cheki</h3>
+      <button onclick="closeModal('receiptModal')" class="text-white/70 hover:text-white text-xl">&times;</button>
+    </div>
+    <div id="receiptContent" class="p-5 text-xs"></div>
+    <div class="px-5 pb-4 flex justify-end gap-2 no-print">
+      <button onclick="closeModal('receiptModal')" class="btn-outline">Yopish</button>
+      <button onclick="window.print()" class="btn-primary"><i class="fa-solid fa-print mr-1"></i>Chop etish</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div id="toastContainer" class="fixed bottom-6 right-6 z-50 space-y-2 pointer-events-none"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js?v=20261128_2"></script>
+</body>
+</html>
